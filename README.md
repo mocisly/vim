@@ -1,159 +1,77 @@
-# [![Vim The editor](https://github.com/vim/vim/raw/master/runtime/vimlogo.gif)](https://www.vim.org)
+# Vim 的 Windows CMake 构建
 
-[![Github Build status](https://github.com/vim/vim/workflows/GitHub%20CI/badge.svg)](https://github.com/vim/vim/actions?query=workflow%3A%22GitHub+CI%22)
-[![Appveyor Build status](https://ci.appveyor.com/api/projects/status/o2qht2kjm02sgghk?svg=true)](https://ci.appveyor.com/project/chrisbra/vim)
-[![Cirrus Build Status](https://api.cirrus-ci.com/github/vim/vim.svg)](https://cirrus-ci.com/github/vim/vim)
-[![Coverage Status](https://codecov.io/gh/vim/vim/coverage.svg?branch=master)](https://codecov.io/gh/vim/vim?branch=master)
-[![Coverity Scan](https://scan.coverity.com/projects/241/badge.svg)](https://scan.coverity.com/projects/vim)
-[![Debian CI](https://badges.debian.net/badges/debian/testing/vim/version.svg)](https://buildd.debian.org/vim)
-[![Packages](https://repology.org/badge/tiny-repos/vim.svg)](https://repology.org/metapackage/vim)
-[![Fossies codespell report](https://fossies.org/linux/test/vim-master.tar.gz/codespell.svg)](https://fossies.org/linux/test/vim-master.tar.gz/codespell.html)
+本分支用 MSVC 构建独立的 Windows GUI 程序 `vim.exe`。默认直接编译原版 Vim，
+不需要 Qt 或额外的运行时 DLL 工程。Vim 的说明和许可证见
+[上游 README](upstream/vim/README.md) 与 [LICENSE](upstream/vim/LICENSE)。
 
-If you find a bug or want to discuss the best way to add a new feature, please
-[open an issue](https://github.com/vim/vim/issues/new/choose).
-If you have a question or want to discuss the best way to do something with
-Vim, you can join [`#vim`](https://web.libera.chat/#vim),
-[reddit.com/r/vim](https://reddit.com/r/vim),
-use [StackExchange](https://vi.stackexchange.com/),
-or one of the [Maillists](https://www.vim.org/community.php).
+## 快速构建
 
-## What is Vim?
+在安装了「使用 C++ 的桌面开发」工作负载和 Windows SDK 的 Visual Studio 2026
+开发者 PowerShell 中运行以下命令。VS 2026 预设需要 CMake 4.2 或更高版本。
 
-Vim is a greatly improved version of the good old UNIX editor
-[Vi](https://en.wikipedia.org/wiki/Vi_(text_editor)).  Many new
-features have been added: multi-level undo, syntax highlighting, command line
-history, on-line help, spell checking, filename completion, block operations,
-script language, etc.  There is also a Graphical User Interface (GUI)
-available.  Still, Vi compatibility is maintained, those who have Vi "in the
-fingers" will feel at home.
-See [`runtime/doc/vi_diff.txt`](runtime/doc/vi_diff.txt) for differences with
-Vi.
-
-This editor is very useful for editing programs and other plain text files.
-All commands are given with normal keyboard characters, so those who can type
-with ten fingers can work very fast.  Additionally, function keys can be
-mapped to commands by the user, and the mouse can be used.
-
-Vim also aims to provide a (mostly) POSIX-compatible vi implementation, when
-compiled with a minimal feature set (typically called vim.tiny), which is used
-by many Linux distributions as the default vi editor.
-
-Vim runs under MS-Windows (7, 8, 10, 11), macOS, Haiku, VMS and almost all
-flavours of UNIX.  Porting to other systems should not be very difficult.
-Older versions of Vim run on MS-DOS, MS-Windows 95/98/Me/NT/2000/XP/Vista,
-Amiga DOS, Atari MiNT, BeOS, RISC OS and OS/2.  These are no longer maintained.
-
-For Vim9 script see [README_VIM9](README_VIM9.md).
-
-## Distribution
-
-You can often use your favorite package manager to install Vim.  On Mac and
-Linux a small version of Vim is pre-installed, you still need to install Vim
-if you want more features.
-
-There are separate distributions for Unix, PC, Amiga and some other systems.
-This `README.md` file comes with the runtime archive.  It includes the
-documentation, syntax files and other files that are used at runtime.  To run
-Vim you must get either one of the binary archives or a source archive.
-Which one you need depends on the system you want to run it on and whether you
-want or must compile it yourself.  Check https://www.vim.org/download.php for
-an overview of currently available distributions.
-
-Some popular places to get the latest Vim:
-* Check out the git repository from [GitHub](https://github.com/vim/vim).
-* Get the source code as an [archive](https://github.com/vim/vim/tags).
-* Get a Windows executable from the
-[vim-win32-installer](https://github.com/vim/vim-win32-installer/releases) repository.
-
-## Compiling
-
-If you obtained a binary distribution you don't need to compile Vim.  If you
-obtained a source distribution, all the stuff for compiling Vim is in the
-[`src`](./src/) directory.  See [`src/INSTALL`](./src/INSTALL) for instructions.
-
-## Installation
-
-See one of these files for system-specific instructions.  Either in the
-[READMEdir directory](./READMEdir/) (in the repository) or
-the top directory (if you unpack an archive):
-
-```
-README_ami.txt		Amiga
-README_unix.txt		Unix
-README_dos.txt		MS-DOS and MS-Windows
-README_mac.txt		Macintosh
-README_haiku.txt	Haiku
-README_vms.txt		VMS
+```powershell
+cmake --preset vs2026
+cmake --build build/vs2026 --config Release --target vim --parallel 8
+ctest --test-dir build/vs2026 -C Release --output-on-failure
+.\build\vs2026\Release\vim\vim.exe
 ```
 
-There are other `README_*.txt` files, depending on the distribution you used.
+如需原 `my-fork` 的深色标题栏和 vim-plug，安装 Git 并使用另一套预设。
 
-## Documentation
+```powershell
+cmake --preset vs2026-fork
+cmake --build build/vs2026-fork --config Debug --target vim --parallel 8
+ctest --test-dir build/vs2026-fork -C Debug --output-on-failure
+```
 
-The Vim tutor is a one hour training course for beginners.  Often it can be
-started as `vimtutor`.  See `:help tutor` for more information.
+两套预设均支持 Debug 和 Release。在其他受 CMake 支持的 Visual Studio
+环境中，可以用 CMake 3.26 以上版本显式指定生成器，例如
+`cmake -S . -B build/vs2022 -G "Visual Studio 17 2022" -A x64`。
 
-The best is to use `:help` in Vim.  If you don't have an executable yet, read
-[`runtime/doc/help.txt`](./runtime/doc/help.txt).
-It contains pointers to the other documentation files.
-The User Manual reads like a book and is recommended to learn to use
-Vim.  See `:help user-manual`.
+| CMake 选项 | 默认值 | 用途 |
+| --- | --- | --- |
+| `VIM_UPSTREAM_SOURCE_DIR` | `upstream/vim` | 指向带有 `src/` 和 `runtime/` 的完整 Vim 源码目录 |
+| `VIM_ENABLE_DARK_TITLE_BAR` | OFF | Windows 使用深色应用主题时，在 GUI 初始化阶段设置标题栏颜色 |
+| `VIM_ENABLE_VIM_PLUG` | OFF | 将原分支的 vim-plug 部署到 `runtime/autoload/plug.vim` |
+| `VIM_ENABLE_PYTHON3` | ON | 检测 Python 3.8+ 开发文件，找到时使用稳定 ABI 动态加载 `python3.dll` |
 
-## Copying
+两个补丁可单独启用，例如 `cmake --preset vs2026 -DVIM_ENABLE_VIM_PLUG=ON`。
+配置选项会进入 CMake 缓存。使用同一个目录切换时显式传入 `OFF` 并重新构建。
+测试通过 Ex 模式检查程序启动、运行时位置、终端、通道、Python 编译选项和插件加载。
 
-Vim is Charityware.  You can use and copy it as much as you like, but you are
-encouraged to make a donation to help orphans in Uganda.  Please read the file
-[`runtime/doc/uganda.txt`](./runtime/doc/uganda.txt)
-for details (do `:help uganda` inside Vim).
+## 目录与边界
 
-Summary of the license: There are no restrictions on using or distributing an
-unmodified copy of Vim.  Parts of Vim may also be distributed, but the license
-text must always be included.  For modified versions, a few restrictions apply.
-The license is GPL compatible, you may compile Vim with GPL libraries and
-distribute it.
+- `upstream/vim/` 保留完整的上游 Git 树，基线由 [upstream/REVISION](upstream/REVISION)
+  记录。初始版本是原 `my-fork` 的父提交 `5943c5717`（Vim 9.2.0298）。
+- `cmake/VimSource.cmake` 从上游 `src/Make_mvc.mak` 的对象列表读取主程序、
+  GUI、xdiff 与 libvterm 的源文件。可选补丁放在 `patches/vim/`，
+  只在构建目录的 `patch-work/` 应用，再将结果写到 `vim-source/`。
+- `cmake/VimCore.cmake` 定义目标及编译参数。每种配置的 `pathdef.c` 都在构建目录生成。
+- `cmake/VimAssets.cmake` 在构建时同步运行时。输出目录的 `vim/runtime/` 是
+  自动维护的镜像，额外文件会被移除。个人配置放在 Git 忽略的 `assets/vim/`，
+  可选的 `.vim/`、`ctags58/`、`_vimrc` 会复制到程序旁。
 
-## Sponsoring
+## 更新上游
 
-Fixing bugs and adding new features takes a lot of time and effort.  To show
-your appreciation for the work and motivate developers to continue working on
-Vim please send a donation.
+可先用外部检出目录试编，不改动当前快照。
 
-The money you donated will be mainly used to help children in Uganda.  See
-[`runtime/doc/uganda.txt`](./runtime/doc/uganda.txt).  But at the same time
-donations increase the development team motivation to keep working on Vim!
+```powershell
+cmake --preset vs2026-fork -B build/trial -DVIM_UPSTREAM_SOURCE_DIR=C:/src/vim
+cmake --build build/trial --config Release --target vim --parallel 8
+ctest --test-dir build/trial -C Release --output-on-failure
+```
 
-For the most recent information about sponsoring look on the Vim web site:
-	https://www.vim.org/sponsor/
+正式更新时，从官方仓库获取目标提交。已配置 `upstream` 时跳过第一条命令。
 
-## Contributing
+```powershell
+git remote add upstream https://github.com/vim/vim.git
+git fetch upstream master
+python tools/update_vim.py upstream/master
+git diff --cached --stat -- upstream
+```
 
-If you would like to help make Vim better, see the
-[CONTRIBUTING.md](./CONTRIBUTING.md) file.
-
-## Information
-
-If you are on macOS, you can use [MacVim](https://macvim.org).
-
-The latest news about Vim can be found on the Vim home page:
-	https://www.vim.org/
-
-If you have problems, have a look at the Vim documentation or tips:
-	https://www.vim.org/docs.php
-	https://vim.fandom.com/wiki/Vim_Tips_Wiki
-
-If you still have problems or any other questions, use one of the mailing
-lists to discuss them with Vim users and developers:
-	https://www.vim.org/maillist.php
-
-If nothing else works, report bugs directly to the vim-dev mailing list:
-	`<vim-dev@vim.org>`
-
-## Main author
-
-Most of Vim was created by Bram Moolenaar `<Bram@vim.org>`
-[Bram-Moolenaar](https://vimhelp.org/version9.txt.html#Bram-Moolenaar)
-
-Send any other comments, patches, flowers and suggestions to the vim-dev mailing list:
-	`<vim-dev@vim.org>`
-
-This is `README.md` for version 9.2 of Vim: Vi IMproved.
+脚本需要 Python 3 和 Git，接受已获取的分支、标签或提交哈希。它会检查
+`upstream/` 是否干净，替换并暂存快照，校验 Git 树哈希，再写入版本记录。
+脚本不会提交或推送。更新后重新配置、构建并运行两套预设的测试。
+如上游改变了对象清单格式，请调整 `cmake/VimSource.cmake`。
+如某个补丁不再适用，配置会指出补丁文件，请在 `patches/vim/` 中更新它。

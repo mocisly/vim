@@ -1,0 +1,19 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "vs2026",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "vs2026-fork",
+      "inherits": "vs2026",
+      "cacheVariables": {
+        "VIM_ENABLE_DARK_TITLE_BAR": "ON",
+        "VIM_ENABLE_VIM_PLUG": "ON"
+      }
+    }
+  ]
+}
